@@ -1,0 +1,151 @@
+name: Build iOS IPA (暗影防线)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-unsigned-ipa:
+    name: 编译打包 ShadowDefense-unsigned.ipa
+    runs-on: macos-latest
+
+    steps:
+      - name: 1. 拉取仓库代码
+        uses: actions/checkout@v4
+
+      - name: 2. 安装 Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 3. 检查网页资源与依赖
+        run: |
+          test -f www/index.html || { echo "缺少 www/index.html，请先运行同步脚本！"; exit 1; }
+          npm install --no-audit --no-fund
+
+      - name: 4. 生成并同步 Capacitor iOS 工程
+        env:
+          LANG: en_US.UTF-8
+          LC_ALL: en_US.UTF-8
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: 5. 配置 Info.plist（横屏全屏 + 隐藏状态栏 + 中文应用名）
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          plist_path = Path("ios/App/App/Info.plist")
+          if not plist_path.is_file():
+              raise SystemExit(f"找不到 Info.plist: {plist_path}")
+
+          with plist_path.open("rb") as f:
+              data = plistlib.load(f)
+
+          data["CFBundleDisplayName"] = "暗影防线"
+          data["UIStatusBarHidden"] = True
+          data["UIViewControllerBasedStatusBarAppearance"] = False
+          data["UIRequiresFullScreen"] = True
+          data["UIInterfaceOrientation"] = "UIInterfaceOrientationLandscapeRight"
+          data["UISupportedInterfaceOrientations"] = [
+              "UIInterfaceOrientationLandscapeRight",
+              "UIInterfaceOrientationLandscapeLeft",
+          ]
+          data["UISupportedInterfaceOrientations~ipad"] = [
+              "UIInterfaceOrientationLandscapeRight",
+              "UIInterfaceOrientationLandscapeLeft",
+          ]
+
+          with plist_path.open("wb") as f:
+              plistlib.dump(data, f, fmt=plistlib.FMT_XML, sort_keys=False)
+
+          print("Info.plist 更新成功：横屏全屏 + 隐藏状态栏 + 显示名「暗影防线」")
+          PY
+
+      - name: 6. 自动替换 iOS App 图标
+        run: |
+          ICON_SRC="www/icon.png"
+          ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          if [ -f "${ICON_SRC}" ] && [ -d "${ICON_DIR}" ]; then
+            rm -f "${ICON_DIR}"/*.png
+            sips -s format png -z 1024 1024 "${ICON_SRC}" --out "${ICON_DIR}/AppIcon-512@2x.png"
+            cat > "${ICON_DIR}/Contents.json" <<'JSON'
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon-512@2x.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          JSON
+            echo "已自动将 ${ICON_SRC} 转为 1024x1024 并替换 AppIcon"
+          else
+            echo "未找到 ${ICON_SRC} 或 ${ICON_DIR}，保留默认图标"
+          fi
+
+      - name: 7. 编译无签名 iOS App（无需苹果开发者账号）
+        run: |
+          DERIVED_DATA="${RUNNER_TEMP}/DerivedData"
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            echo "检测到 CocoaPods Workspace：ios/App/App.xcworkspace"
+            xcodebuild \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath "${DERIVED_DATA}" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          else
+            echo "检测到 Xcode Project：ios/App/App.xcodeproj"
+            xcodebuild \
+              -project ios/App/App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath "${DERIVED_DATA}" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              build
+          fi
+
+      - name: 8. 打包标准 Payload/App.app 为 ShadowDefense-unsigned.ipa
+        run: |
+          APP_PATH="${RUNNER_TEMP}/DerivedData/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "${APP_PATH}" ]; then
+            echo "未找到编译产物：${APP_PATH}"
+            find "${RUNNER_TEMP}/DerivedData/Build/Products" -maxdepth 3 -ls || true
+            exit 1
+          fi
+          STAGE_DIR="${RUNNER_TEMP}/ipa_stage"
+          rm -rf "${STAGE_DIR}"
+          mkdir -p "${STAGE_DIR}/Payload"
+          cp -R "${APP_PATH}" "${STAGE_DIR}/Payload/App.app"
+          cd "${STAGE_DIR}"
+          zip -r -y "${GITHUB_WORKSPACE}/ShadowDefense-unsigned.ipa" Payload
+          ls -lh "${GITHUB_WORKSPACE}/ShadowDefense-unsigned.ipa"
+
+      - name: 9. 上传 IPA 安装包到 GitHub Actions Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowDefense-unsigned-ipa
+          path: ShadowDefense-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 90

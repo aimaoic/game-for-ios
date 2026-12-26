@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="暗影防线" />
+  <meta name="theme-color" content="#140e1f" />
+  <title>暗影防线：复仇 Demo</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 顶部经典王国保卫战暗金石框 HUD -->
+    <div class="hud-top">
+      <div class="hud-group resource-bar">
+        <div class="pill lives" title="暗影防线生命值">
+          <img class="hud-icon" src="./assets/icon_lives.png" alt="生命" />
+          <span id="hudLives">20</span>
+        </div>
+        <div class="pill gold" title="暗黑军团金币">
+          <img class="hud-icon" src="./assets/icon_gold.png" alt="金币" />
+          <span id="hudGold">250</span>
+        </div>
+        <div class="pill wave" title="当前敌军波次">
+          <img class="hud-icon" src="./assets/icon_wave.png" alt="波次" />
+          <span id="hudWave">0 / 6</span>
+        </div>
+      </div>
+
+      <div class="hud-group control-bar">
+        <button id="btnSpeed" class="icon-btn" type="button" title="切换战斗倍速">1x</button>
+        <button id="btnPause" class="icon-btn" type="button" title="暂停/继续">暂停</button>
+        <button id="btnSound" class="icon-btn active" type="button" title="音效开关">音效</button>
+        <button id="btnRestart" class="icon-btn" type="button" title="重新开始">重开</button>
+      </div>
+    </div>
+
+    <!-- 顶部战斗提示条 -->
+    <div id="toast" class="toast"></div>
+    <div class="portrait-hint">横屏游玩可获得完整暗黑奇幻战场视野</div>
+
+    <!-- 底部暗黑军团英雄与主动技能栏 -->
+    <div class="hud-bottom">
+      <div class="skill-bar">
+        <button id="btnHero" class="skill-btn hero-btn" type="button">
+          <img class="skill-icon" src="./assets/icon_hero.png" alt="维鲁克" />
+          <span class="skill-label">维鲁克</span>
+          <div class="hero-hp-bar"><div id="heroHpFill" class="hero-hp-fill"></div></div>
+          <div id="heroCdMask" class="skill-cd-mask hidden"></div>
+        </button>
+
+        <button id="btnReinforce" class="skill-btn" type="button">
+          <img class="skill-icon" src="./assets/icon_reinforce.png" alt="恶魔援军" />
+          <span class="skill-label">援军</span>
+          <div id="reinforceCdMask" class="skill-cd-mask hidden"></div>
+        </button>
+
+        <button id="btnMeteor" class="skill-btn" type="button">
+          <img class="skill-icon" src="./assets/icon_meteor.png" alt="灵魂冲击" />
+          <span class="skill-label">灵魂冲击</span>
+          <div id="meteorCdMask" class="skill-cd-mask hidden"></div>
+        </button>
+      </div>
+
+      <button id="btnWave" class="wave-call-btn" type="button">
+        <img class="wave-skull-icon" src="./assets/icon_skull_wave.png" alt="" />
+        <span id="btnWaveText">开始第 1 波</span>
+      </button>
+    </div>
+
+    <!-- 暗黑奇幻石碑弹窗（开局欢迎 / 胜利 / 失败） -->
+    <div id="overlay" class="overlay">
+      <div class="modal">
+        <div class="modal-crest">
+          <img src="./assets/landmark_portal.png" alt="暗影传送门" />
+        </div>
+        <h1 id="modalTitle">暗影防线：复仇 Demo</h1>
+        <p id="modalSubtitle" class="subtitle">第1关 · 矮人矿洞入口（暗黑奇幻手绘重制版）</p>
+        <div id="modalTips" class="tips">
+          • <b>点击地图上的符文石台</b>：建造/升级 4 座暗黑军团防御塔（3阶外观进化）<br />
+          • <b>兽人兵营</b>与<b>英雄维鲁克</b>可近战拦截矮人，死守左侧暗影传送门<br />
+          • <b>炼狱法师</b>无视物理护甲并附加破甲，专克重甲战锤护卫<br />
+          • 点击右下角<b>「开始第1波」</b>号角出兵，左下角释放<b>援军 / 灵魂冲击</b>
+        </div>
+        <button id="modalAction" class="primary-btn" type="button">进入战场</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

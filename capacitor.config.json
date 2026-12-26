@@ -1,0 +1,17 @@
+{
+  "appId": "com.local.shadowdefense",
+  "appName": "暗影防线",
+  "webDir": "www",
+  "backgroundColor": "#110d1b",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false,
+    "backgroundColor": "#110d1b",
+    "preferredContentMode": "mobile"
+  },
+  "server": {
+    "iosScheme": "capacitor",
+    "cleartext": false
+  }
+}

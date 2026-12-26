@@ -1,0 +1,18 @@
+{
+  "name": "暗影防线：复仇 Demo",
+  "short_name": "暗影防线",
+  "description": "参考《王国保卫战：复仇》的手机触屏塔防试玩版",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#110d1b",
+  "theme_color": "#1a122b",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
